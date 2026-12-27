@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Pengaturan SIMASTER Notifier</title>
+<link rel="stylesheet" href="gaya.css">
+<style>
+  body { max-width: 560px; margin: 32px auto; padding: 0 16px; }
+  form { display: grid; gap: 16px; margin: 24px 0 40px; }
+  label { display: grid; gap: 4px; justify-items: start; }
+  label.sebaris { display: flex; align-items: center; gap: 8px; }
+  .pasangan { display: flex; flex-wrap: wrap; gap: 24px; }
+  form h2 { margin-bottom: -8px; }
+  #telegram { padding-top: 24px; border-top: 1px solid var(--garis); }
+  #telegram input:not([type="checkbox"]) { width: 100%; }
+  .hapus { display: grid; gap: 8px; justify-items: start; padding-top: 24px; border-top: 1px solid var(--garis); }
+</style>
+</head>
+<body>
+<h1>Pengaturan SIMASTER Notifier</h1>
+<p class="redup">Semua jam memakai WIB.</p>
+<form id="formulir">
+  <label>Interval cek (menit, 10 sampai 120) <input name="interval" type="number" min="10" max="120" step="1" required></label>
+  <div class="pasangan">
+    <label>Mulai memantau <input name="jamMulai" type="time" required></label>
+    <label>Berhenti memantau <input name="jamSelesai" type="time" required></label>
+  </div>
+  <div class="pasangan">
+    <label>Pengingat pertama <input name="pengingat1" type="time" required></label>
+    <label>Pengingat kedua (opsional) <input name="pengingat2" type="time"></label>
+  </div>
+  <label class="sebaris"><input name="hariKerjaSaja" type="checkbox"> Hanya Senin sampai Jumat</label>
+  <div><button>Simpan pengaturan</button> <span id="status" role="status"></span></div>
+</form>
+<form id="telegram" autocomplete="off">
+  <h2>Telegram</h2>
+  <p>Kirim pemberitahuan ke HP lewat bot Anda sendiri. Buat bot di @BotFather, lalu kirim /start ke bot itu. Token disimpan hanya di Chrome ini.</p>
+  <label>Token bot <input name="token" type="password" autocomplete="off" spellcheck="false"></label>
+  <label>Chat ID <input name="chatId" autocomplete="off" spellcheck="false"></label>
+  <label class="sebaris"><input name="aktif" type="checkbox"> Aktifkan Telegram</label>
+  <label class="sebaris"><input name="detail" type="checkbox"> Sertakan subjek dan pengirim</label>
+  <p class="redup">Jika tidak dicentang, pesan hanya berisi klasifikasi dan jumlah surat.</p>
+  <div><button>Simpan Telegram</button> <button type="button" id="uji">Kirim pesan uji</button></div>
+  <p id="status-telegram" role="status"></p>
+</form>
+<section class="hapus">
+  <h2>Hapus semua data</h2>
+  <p>Menghapus daftar surat, status tindak lanjut, token Telegram, dan pengaturan dari Chrome ini. Data di SIMASTER tidak berubah.</p>
+  <button id="hapus" class="bahaya">Hapus semua data</button>
+  <p id="status-hapus" role="status"></p>
+</section>
+<script type="module" src="options.js"></script>
+</body>
+</html>

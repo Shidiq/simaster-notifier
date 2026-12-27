@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>SIMASTER Notifier</title>
+<link rel="stylesheet" href="gaya.css">
+<style>
+  body { width: 380px; }
+  header, footer { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; }
+  #ringkasan { padding: 0 16px 12px; border-bottom: 1px solid var(--garis); }
+  #keadaan { font-weight: 600; }
+  main { max-height: 380px; overflow-y: auto; }
+  main h2, #kosong { padding: 12px 16px 0; }
+  #kosong { padding-bottom: 12px; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { padding: 12px 16px; border-bottom: 1px solid var(--garis); }
+  .subjek { font-weight: 600; overflow-wrap: anywhere; }
+  .aksi { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .aksi select { flex: 1; min-width: 0; }
+</style>
+</head>
+<body>
+<header><h1>Persuratan SIMASTER</h1><button id="cek">Cek sekarang</button></header>
+<section id="ringkasan">
+  <p id="keadaan" role="status"></p>
+  <p id="rincian" class="redup"></p>
+  <p id="sukses" class="redup"></p>
+  <p id="galat" class="bahaya" role="alert"></p>
+</section>
+<main>
+  <p id="kosong" class="redup">Tidak ada surat yang perlu ditinjau.</p>
+  <section id="bagian-perlu"><h2></h2><ul></ul></section>
+  <section id="bagian-tunda"><h2></h2><ul></ul></section>
+</main>
+<footer><button id="buka" class="tautan">Buka SIMASTER</button><button id="pengaturan" class="tautan">Pengaturan</button></footer>
+<script type="module" src="popup.js"></script>
+</body>
+</html>

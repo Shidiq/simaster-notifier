@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "SIMASTER Notifier",
+  "version": "0.3.2",
+  "description": "Memantau persuratan SIMASTER UGM dan mengingatkan tindak lanjut. Untuk pemakaian pribadi.",
+  "minimum_chrome_version": "120",
+  "permissions": ["alarms", "notifications", "offscreen", "storage"],
+  "host_permissions": ["https://simaster.ugm.ac.id/*"],
+  "optional_host_permissions": ["https://api.telegram.org/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "SIMASTER Notifier" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "icons": { "16": "ikon/16.png", "48": "ikon/48.png", "128": "ikon/128.png" }
+}

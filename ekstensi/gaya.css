@@ -1,0 +1,26 @@
+:root {
+  color-scheme: light dark;
+  --teks: light-dark(#1c1b1a, #eceae6);
+  --redup: light-dark(#5c5955, #aaa69f);
+  --garis: light-dark(#d9d6d0, #45423e);
+  --latar: light-dark(#ffffff, #201f1d);
+  --aksen: light-dark(#1a5fb4, #8ab8f0);
+  --bahaya: light-dark(#b3261e, #f2a49e);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--latar); color: var(--teks); font: 14px/1.45 system-ui, sans-serif; }
+h1 { margin: 0; font-size: 16px; }
+h2 { margin: 0; font-size: 14px; }
+p { margin: 0; }
+button, input, select { font: inherit; min-height: 32px; }
+button, select, input:not([type="checkbox"]) {
+  padding: 4px 10px; border: 1px solid var(--garis); border-radius: 6px; background: var(--latar); color: var(--teks);
+}
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--aksen); }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 2px solid var(--aksen); outline-offset: 2px; }
+.redup { color: var(--redup); }
+.bahaya { color: var(--bahaya); }
+.tautan { padding: 0; border: 0; background: none; color: var(--aksen); text-decoration: underline; }
