@@ -1,5 +1,6 @@
 const MENIT = 60_000;
 const JAM = 60 * MENIT;
+const HARI = 24 * JAM;
 const BULAN = ["jan", "feb", "mar", "apr", "mei", "jun", "jul", "agu", "sep", "okt", "nov", "des"];
 const BACKOFF_MAKS_MENIT = 120;
 const JEDA_NOTIF_MASALAH = 4 * JAM;
@@ -168,10 +169,10 @@ export function terapkanHasil(lama, p, hasil, now, acak = Math.random()) {
 
   if (state.jeda) {
     if (hasil.keadaan === "error-jaringan" && state.jeda.coba < COBA_CEPAT_SETELAH_JEDA) {
-      // Wi-Fi sering belum tersambung saat Mac baru bangun: coba lagi tiap menit tanpa menaikkan backoff.
+      // Wi-Fi sering belum tersambung saat Mac baru bangun: coba lagi pada detak berikutnya tanpa menaikkan backoff.
       state.jeda.coba += 1;
       state.gagal = lama.gagal;
-      state.cekBerikut = now + MENIT;
+      state.cekBerikut = now;
     } else {
       const { mulai, selesai } = state.jeda;
       const baru = daftarStatus(state, "perlu").filter((s) => s.sejak === now).length;
@@ -179,12 +180,30 @@ export function terapkanHasil(lama, p, hasil, now, acak = Math.random()) {
       state.jeda = null;
     }
   }
+  ringkasTuntas(state);
   return { state, acara };
 }
 
+// Surat tuntas cukup menyimpan waktu dan status supaya tetap dikenali. Disposisi tuntas tidak pernah dicari lewat ID lagi.
+// Tanpa ini storage tumbuh terus, padahal dibaca utuh setiap menit.
+const ringkasTuntas = (state) => {
+  for (const [id, { jenis, waktu, status }] of Object.entries(state.surat)) {
+    if (status === "perlu" || status === "tunda") continue;
+    if (jenis === "disposisi") delete state.surat[id];
+    else state.surat[id] = { waktu, status };
+  }
+};
+
+// Dihitung per hari, bukan per menit: setelah jam sistem salah, jedanya bisa bertahun-tahun.
 const menitAktif = (p, mulai, selesai) => {
+  const keMs = (jam) => Date.parse(`1970-01-01T${jam}:00Z`);
   let menit = 0;
-  for (let t = mulai; t < selesai; t += MENIT) if (jamAktif(p, t)) menit += 1;
+  for (let hari = Date.parse(`${wib(mulai).tanggal}T00:00:00+07:00`); hari < selesai; hari += HARI) {
+    if (!hariAktif(p, hari)) continue;
+    const dari = Math.max(mulai, hari + keMs(p.jamMulai));
+    const sampai = Math.min(selesai, hari + keMs(p.jamSelesai) + MENIT); // menit jamSelesai masih aktif
+    menit += Math.max(0, Math.ceil((sampai - mulai) / MENIT) - Math.ceil((dari - mulai) / MENIT));
+  }
   return menit;
 };
 

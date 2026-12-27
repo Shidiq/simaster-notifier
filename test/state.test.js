@@ -186,3 +186,29 @@ test("disposisi memiliki baseline sendiri, termasuk pada pemasangan lama", () =>
   expect(h.acara).toEqual([]);
   expect(ingatkan(h.state, P, t("2026-12-24 08:01")).acara[0].surat).toMatchObject([{ subjek: "B" }]);
 });
+
+test("jeda sangat panjang dihitung cepat dan tepat", () => {
+  const mulai = performance.now();
+  const { jeda } = catatJeda(dasar(), P, t("2001-01-01 00:00"), t(`${RABU} 10:00`)).state;
+  terapkanHasil({ ...dasar(), jeda }, P, ok(surat(1)), t(`${RABU} 10:00`));
+  expect(performance.now() - mulai).toBeLessThan(500);
+  const menit = (p, dari, sampai) => terapkanHasil(
+    { ...dasar(), jeda: { mulai: t(dari), selesai: t(sampai), coba: 0 } }, p, ok(surat(1)), t(sampai)).acara.find((a) => a.jenis === "jeda").menit;
+  expect(menit(P, `${RABU} 09:00`, `${RABU} 12:20`)).toBe(200);
+  expect(menit(P, `${RABU} 20:00`, "2026-12-24 07:00")).toBe(61 + 60); // menit 21:00 masih aktif
+  expect(menit({ ...P, hariKerjaSaja: true }, "2026-12-25 20:00", "2026-12-28 07:00")).toBe(61 + 60);
+});
+
+test("surat tuntas diringkas tanpa mengubah perilaku, disposisi tuntas dibuang", () => {
+  let s = terapkanHasil(dasar(), P, { ...ok(surat(3), surat(1)), disposisi: [] }, t(`${RABU} 09:15`)).state;
+  s = terapkanHasil(s, P, { ...ok(surat(3), surat(1)), disposisi: [disp("A"), disp("B")] }, t(`${RABU} 09:20`)).state;
+  const idA = Object.keys(s.surat).find((id) => id.endsWith("|A"));
+  s = ubahStatus(s, idA, "selesai", null, t(`${RABU} 09:21`)).state;
+  s = terapkanHasil(s, P, { ...ok(surat(3), surat(1)), disposisi: [disp("A"), disp("B")] }, t(`${RABU} 09:30`)).state;
+  expect(s.surat[1]).toEqual({ waktu: `${RABU} 08:26`, status: "dikenal" });
+  expect(s.surat[3]).toMatchObject({ subjek: "S3", status: "perlu" });
+  expect(Object.values(s.surat).filter((x) => x.jenis === "disposisi").map((x) => x.subjek)).toEqual(["B"]);
+  // Tetap dikenal saat muncul lagi, dan kembali lengkap jika ada aktivitas baru.
+  const h = terapkanHasil(s, P, ok(surat(1, "10:12"), surat(2)), t(`${RABU} 10:15`));
+  expect(h.acara[0]).toMatchObject({ baru: [], aktivitas: [{ id: "1", subjek: "S1", pengirim: "A", status: "perlu" }] });
+});

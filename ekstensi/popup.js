@@ -17,7 +17,8 @@ const elemen = (tag, atribut = {}, ...anak) => {
 
 async function minta(aksi, data = {}) {
   const { galat } = await chrome.runtime.sendMessage({ tujuan: "latar", aksi, ...data });
-  $("#galat").textContent = galat || "";
+  if (galat) $("#galat").textContent = galat;
+  else await gambar(); // mengembalikan galat yang tersimpan, bukan mengosongkannya
 }
 
 function pilihanTunda(s) {
@@ -54,7 +55,12 @@ function barisSurat(s) {
     elemen("div", { className: "aksi" }, tombol("Selesai", "selesai"), tombol("Abaikan", "abaikan"), ...pilihanTunda(s)));
 }
 
+const tergambar = {};
 function isiBagian(id, judul, surat) {
+  // Menggambar ulang membuang tanggal pengingat yang sedang diisi, jadi hanya dilakukan jika isinya berubah.
+  const isi = JSON.stringify(surat);
+  if (tergambar[id] === isi) return;
+  tergambar[id] = isi;
   $(id).hidden = !surat.length;
   $(`${id} h2`).textContent = `${judul} (${surat.length})`;
   $(`${id} ul`).replaceChildren(...surat.map(barisSurat));

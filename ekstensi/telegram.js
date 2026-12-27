@@ -67,7 +67,7 @@ export const buatAntrean = (acara, now) => acara.map(susunPesan).filter(Boolean)
 
 export function teksKirim(pesan, detail, now) {
   const tertunda = now - pesan.dibuat > TERTUNDA_MENIT * MENIT ? `[Tertunda, dibuat ${teksWaktu(pesan.dibuat)}]\n` : "";
-  return (tertunda + (detail ? pesan.lengkap : pesan.ringkas)).slice(0, MAKS_KARAKTER);
+  return (tertunda + (detail ? pesan.lengkap : pesan.ringkas)).slice(0, MAKS_KARAKTER).toWellFormed(); // emoji yang terpotong membuat Telegram menolak pesan
 }
 
 const CHAT_ID_BOT = "Chat ID itu milik bot, bukan milik Anda. Ambil chat ID Anda dari getUpdates.";

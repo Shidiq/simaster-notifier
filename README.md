@@ -17,6 +17,7 @@ Setelah mengubah kode, klik ikon muat ulang pada kartu ekstensi.
 - Cek pertama hanya mencatat surat dan disposisi yang sudah ada. Yang berikutnya diberitahukan dan berstatus "Perlu ditinjau".
 - Status tindak lanjut hanya tersimpan di Chrome ini. Surat tetap diingatkan setiap hari sampai Anda memilih Selesai, Ingatkan nanti, atau Abaikan, walaupun sudah dibaca di SIMASTER.
 - Jika tanggal surat lama di daftar menjadi lebih baru, surat itu diberitahukan sebagai "Ada aktivitas baru" dan kembali ke "Perlu ditinjau", apa pun status sebelumnya.
+- Surat yang tidak perlu ditindaklanjuti hanya disimpan ID, waktu, dan statusnya. Disposisi yang selesai atau diabaikan dihapus dari catatan pada cek berikutnya.
 - Badge berisi jumlah "Perlu ditinjau", atau "!" jika pemantauan bermasalah.
 
 | Keadaan | Penanda | Yang terjadi |
@@ -68,6 +69,7 @@ Buka **Pengaturan > Hapus semua data**. Token Telegram ikut terhapus. Menghapus 
   - Jika subjek atau nama pengirim diubah di SIMASTER, atau disposisi lama kembali ke halaman pertama, disposisi itu diberitahukan sebagai baru.
   - Disposisi baru bisa terlewat jika pengirim dan subjeknya sama persis dengan disposisi lama yang keluar dari halaman pertama di antara dua cek yang sama.
 - Satu surat bisa muncul dua kali, sebagai surat dan sebagai disposisi, karena keduanya tidak bisa dicocokkan lewat ID.
+- Aktivitas baru pada surat lama tidak terdeteksi jika terjadi setelah cek terakhir hari itu, karena keesokan harinya SIMASTER hanya menampilkan tanggal tanpa jam.
 - Hanya halaman pertama (15 baris) dari tiap daftar yang dibaca.
 - Jika sesi SIMASTER habis, pemantauan berhenti sampai Anda login lagi di Chrome.
 - Surat lama yang naik ke halaman pertama, misalnya karena surat lain dihapus, bisa diberitahukan sebagai surat baru.

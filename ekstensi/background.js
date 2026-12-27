@@ -1,4 +1,4 @@
-import { bukaSimaster, kirimNotifikasi, pasangBadge } from "./notifier.js";
+import { bukaSimaster, kirimNotifikasi, pasangBadge, susunNotifikasi } from "./notifier.js";
 import {
   PENGATURAN_BAWAAN, catatJeda, hariAktif, ingatkan, jadwalBerikut, periksaPengaturan, perluCek, ringkasanHarian, sehat,
   slotJatuhTempo, stateAwal, terapkanHasil, ubahStatus,
@@ -26,15 +26,24 @@ const berurutan = (kerja) => {
 
 // Notifikasi dikirim sebelum state disimpan: jika service worker mati di antaranya, notifikasi terulang
 // dengan ID yang sama (menimpa), bukan hilang. Pesan Telegram masuk antrean dalam satu tulisan dengan state,
-// jadi satu kejadian tidak bisa mengantre dua kali.
-const ubah = (fungsi) => berurutan(async () => {
+// jadi satu kejadian tidak bisa mengantre dua kali. Beberapa fungsi berbagi satu baca dan satu tulis.
+const ubah = (...daftarFungsi) => berurutan(async () => {
   const { p, s, telegram, antreanTelegram } = await muat();
-  const hasil = fungsi(s, p);
-  if (!hasil) return;
-  if (hasil.acara.length) hasil.state.galatNotifikasi = await kirimNotifikasi(hasil.acara);
-  const pesan = telegram?.aktif ? buatAntrean(hasil.acara, Date.now()) : [];
-  await chrome.storage.local.set({ pantau: hasil.state, ...(pesan.length && { antreanTelegram: [...antreanTelegram, ...pesan] }) });
-  await pasangBadge(hasil.state);
+  let state = s;
+  const acara = [];
+  for (const fungsi of daftarFungsi) {
+    const hasil = fungsi(state, p, telegram);
+    if (!hasil) continue;
+    state = hasil.state;
+    acara.push(...hasil.acara);
+  }
+  if (state === s) return { p, s };
+  const notifikasi = acara.flatMap(susunNotifikasi);
+  if (notifikasi.length) state.galatNotifikasi = await kirimNotifikasi(notifikasi);
+  const pesan = telegram?.aktif ? buatAntrean(acara, Date.now()) : [];
+  await chrome.storage.local.set({ pantau: state, ...(pesan.length && { antreanTelegram: [...antreanTelegram, ...pesan] }) });
+  await pasangBadge(state);
+  return { p, s: state };
 });
 
 // ---------- Antrean Telegram ----------
@@ -48,7 +57,7 @@ const kirimAntrean = () => {
       const { galat, tungguMs } = await kirimPesan(telegram, teksKirim(pesan, telegram.detail, Date.now()));
       await berurutan(async () => {
         const kini = await muat();
-        if (!kini.telegram) return;
+        if (!kini.telegram?.aktif) return;
         const gagal = (kini.statusTelegram.gagal || 0) + 1;
         await chrome.storage.local.set(galat
           ? { statusTelegram: { galat, gagal, cobaLagi: Date.now() + jedaUlang(gagal, tungguMs) } }
@@ -124,6 +133,8 @@ const cek = () => {
     const hasil = await kumpulkan(slot).catch((e) => ({
       keadaan: "struktur-berubah", rincian: `Kesalahan internal: ${e.message}`, surat: null,
     }));
+    // Dokumen pengurai memakan memori satu proses; ditutup di sela cek. Gagal berarti memang tidak pernah dibuka.
+    await chrome.offscreen.closeDocument().catch(() => {});
     await ubah((s, p) => terapkanHasil(s, p, hasil, mulai));
   })().finally(() => { sedangCek = null; });
   return sedangCek;
@@ -137,13 +148,14 @@ const ALARM = "detak";
 async function detak(paksaCek = false) {
   const now = Date.now();
   const { detakTerakhir } = await chrome.storage.local.get("detakTerakhir");
-  await ubah((s, p) => catatJeda(s, p, detakTerakhir, now));
+  const { p, s } = await ubah((state, pengaturan) => catatJeda(state, pengaturan, detakTerakhir, now));
   await chrome.storage.local.set({ detakTerakhir: now });
 
-  const { p, s, telegram } = await muat();
   if (sedangCek || (paksaCek && hariAktif(p, now)) || perluCek(s, p, now)) await cek();
-  await ubah((state, pengaturan) => ingatkan(state, pengaturan, Date.now()));
-  if (telegram?.aktif) await ubah((state, pengaturan) => ringkasanHarian(state, pengaturan, Date.now()));
+  await ubah(
+    (state, pengaturan) => ingatkan(state, pengaturan, Date.now()),
+    (state, pengaturan, telegram) => telegram?.aktif && ringkasanHarian(state, pengaturan, Date.now()),
+  );
   await kirimAntrean();
 }
 

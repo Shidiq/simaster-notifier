@@ -6,7 +6,7 @@ import * as f from "./fixture.js";
 const t = (teks) => Date.parse(`2026-12-${teks.replace(" ", "T")}:00+07:00`);
 const TOKEN = `123456:${"a".repeat(35)}`;
 const TELEGRAM = { token: TOKEN, chatId: "42", aktif: true, detail: false };
-let simpanan, notif, badge, tab, permintaan, halaman, pendengar, terkirim, balasanTelegram, izin;
+let simpanan, notif, badge, tab, permintaan, halaman, pendengar, terkirim, balasanTelegram, izin, bacaPantau, offscreen;
 
 const acara = (nama) => ({ addListener: (fn) => { pendengar[nama] = fn; } });
 
@@ -23,7 +23,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: t("23 09:00") });
   simpanan = {}; notif = []; badge = ""; tab = []; permintaan = [];
   halaman = { utama: f.daftar({ id: 1 }, { id: 2 }), belum: f.kosong, disposisi: f.kosong };
-  terkirim = []; izin = true;
+  terkirim = []; izin = true; bacaPantau = 0; offscreen = false;
   balasanTelegram = () => ({ ok: true, status: 200, json: async () => ({ ok: true }) });
   vi.stubGlobal("fetch", async (u, opsi) => {
     if (String(u).startsWith("https://api.telegram.org/")) {
@@ -38,7 +38,7 @@ beforeEach(async () => {
   });
   vi.stubGlobal("chrome", {
     storage: { local: {
-      get: async (k) => structuredClone(Object.fromEntries([k].flat().filter((x) => x in simpanan).map((x) => [x, simpanan[x]]))),
+      get: async (k) => ([k].flat().includes("pantau") && bacaPantau++, 0) || structuredClone(Object.fromEntries([k].flat().filter((x) => x in simpanan).map((x) => [x, simpanan[x]]))),
       set: async (o) => { Object.assign(simpanan, structuredClone(o)); },
       clear: async () => { simpanan = {}; },
     } },
@@ -48,10 +48,14 @@ beforeEach(async () => {
     alarms: { get: async () => ({}), create: async () => {}, onAlarm: acara("alarm") },
     action: { setBadgeText: async ({ text }) => { badge = text; }, setBadgeBackgroundColor: async () => {} },
     permissions: { contains: async () => izin, remove: async () => { izin = false; } },
-    offscreen: { createDocument: async () => {} },
+    offscreen: {
+      createDocument: async () => { if (offscreen) throw new Error("Only a single offscreen document may be created."); offscreen = true; },
+      closeDocument: async () => { if (!offscreen) throw new Error("No current offscreen document."); offscreen = false; },
+    },
     tabs: { create: async ({ url }) => { tab.push(url); } },
     runtime: {
-      getURL: (x) => x, getContexts: async () => [{}], sendMessage: async ({ html, jenis }) => uraiDaftar(html, jenis),
+      getURL: (x) => x, getContexts: async () => (offscreen ? [{}] : []),
+      sendMessage: async ({ html, jenis }) => { if (!offscreen) throw new Error("Receiving end does not exist."); return uraiDaftar(html, jenis); },
       onInstalled: acara("pasang"), onStartup: acara("mulai"), onMessage: acara("pesan"),
     },
   });
@@ -281,4 +285,53 @@ test("disposisi baru diberitahukan sekali, dan kerusakannya tidak menahan surat 
   await pesan({ aksi: "cek" });
   expect(notif.map((n) => n.id)).toEqual(expect.arrayContaining(["surat-3", "masalah-struktur-berubah"]));
   expect(simpanan.pantau.rincian).toMatch(/^Disposisi: /);
+});
+
+test("coba ulang setelah jeda benar-benar tiap detak, walaupun cek mulai sedikit setelah alarm", async () => {
+  halaman.utama = new TypeError("Failed to fetch");
+  vi.setSystemTime(t("23 12:20"));
+  const asli = chrome.storage.local.get;
+  // Membaca storage memakan waktu, jadi cek selalu mulai beberapa milidetik setelah alarm.
+  chrome.storage.local.get = async (k) => { vi.setSystemTime(Date.now() + 5); return asli(k); };
+  await detak();
+  permintaan.length = 0;
+  vi.setSystemTime(t("23 12:21"));
+  await detak();
+  expect(permintaan).toHaveLength(1);
+});
+
+test("menonaktifkan Telegram saat pesan sedang dikirim tidak meninggalkan galat", async () => {
+  await pasangTelegram();
+  suratBaru();
+  let gagalkan;
+  const terjeda = new Promise((_, tolak) => { gagalkan = tolak; });
+  const mulaiKirim = new Promise((lanjut) => {
+    balasanTelegram = () => { lanjut(); return { ok: false, status: 500, json: () => terjeda }; };
+  });
+  const cek = pesan({ aksi: "cek" });
+  await mulaiKirim;
+  await pesan({ aksi: "simpanTelegram", telegram: { ...TELEGRAM, aktif: false } });
+  gagalkan(new Error("putus"));
+  await cek;
+  expect(simpanan.statusTelegram).toEqual({});
+});
+
+test("galat notifikasi tidak dihapus oleh acara yang hanya untuk Telegram", async () => {
+  await pasangTelegram();
+  simpanan.pantau.ringkasanTerakhir = "";
+  chrome.notifications.create = async () => { throw new Error("ditolak"); };
+  suratBaru();
+  await pesan({ aksi: "cek" });
+  expect(simpanan.pantau.galatNotifikasi).toBe("ditolak");
+  await detak(); // mengirim ringkasan harian, tanpa notifikasi Chrome
+  expect(terkirim.at(-1)).toMatch(/^Pemantauan aktif/);
+  expect(simpanan.pantau.galatNotifikasi).toBe("ditolak");
+});
+
+test("detak tanpa pekerjaan hemat baca storage, dan dokumen offscreen ditutup setelah cek", async () => {
+  await pasangTelegram();
+  expect(offscreen).toBe(false);
+  bacaPantau = 0;
+  await detak();
+  expect(bacaPantau).toBeLessThanOrEqual(3);
 });

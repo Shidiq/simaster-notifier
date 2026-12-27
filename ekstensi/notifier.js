@@ -58,9 +58,9 @@ export function susunNotifikasi(acara) {
 }
 
 // Mengembalikan pesan galat agar kegagalan notifikasi tampil di popup, bukan hilang.
-export async function kirimNotifikasi(acara) {
+export async function kirimNotifikasi(notifikasi) {
   let galat = "";
-  for (const { id, judul, isi, tahan } of acara.flatMap(susunNotifikasi)) {
+  for (const { id, judul, isi, tahan } of notifikasi) {
     try {
       await chrome.notifications.create(id, {
         type: "basic", iconUrl: chrome.runtime.getURL("ikon/128.png"), title: judul, message: isi, priority: 2, requireInteraction: !!tahan,
